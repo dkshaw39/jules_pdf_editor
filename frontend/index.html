@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Editor</title>
+    <style>
+        body { font-family: sans-serif; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; }
+        .tool { margin-bottom: 40px; border: 1px solid #ccc; padding: 20px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PDF Editor</h1>
+        <div class="tool" id="merge-tool">
+            <h2>Merge PDF</h2>
+            <p>Combine multiple PDFs into one.</p>
+            <form id="merge-form">
+                <input type="file" id="merge-files" name="files" multiple accept="application/pdf">
+                <button type="submit">Merge PDFs</button>
+            </form>
+        </div>
+        <div class="tool" id="split-tool">
+            <h2>Split PDF</h2>
+            <p>Extract pages from a PDF. Provide a page range like "1-3,5,7-9".</p>
+            <form id="split-form">
+                <input type="file" id="split-file" name="file" accept="application/pdf">
+                <input type="text" id="split-pages" name="pages" placeholder="e.g., 1-3,5">
+                <button type="submit">Split PDF</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('merge-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const filesInput = document.getElementById('merge-files');
+            const files = filesInput.files;
+
+            if (files.length === 0) {
+                alert('Please select files to merge.');
+                return;
+            }
+
+            const formData = new FormData();
+            for (const file of files) {
+                formData.append('files', file);
+            }
+
+            try {
+                const response = await fetch('http://localhost:5001/api/merge', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = 'merged.pdf';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                } else {
+                    alert('Error merging PDFs.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred.');
+            }
+        });
+
+        document.getElementById('split-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const fileInput = document.getElementById('split-file');
+            const pagesInput = document.getElementById('split-pages');
+            const file = fileInput.files[0];
+            const pages = pagesInput.value;
+
+            if (!file || !pages) {
+                alert('Please select a file and specify page ranges.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('pages', pages);
+
+            try {
+                const response = await fetch('http://localhost:5001/api/split', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = 'split.pdf';
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                } else {
+                    alert('Error splitting PDF.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred.');
+            }
+        });
+    </script>
+</body>
+</html>
